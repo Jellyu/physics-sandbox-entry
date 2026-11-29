@@ -43,7 +43,7 @@
       this.vehicle = new CW.VehicleController(this);
       this.world.onImpact = (point, impact, material) => {
         this.sound.thud(impact, material);
-        if (impact > 170) this.renderer.particles.dust(point.x, point.y, impact);
+        if (impact > 170) this.renderer.particles.impact(point.x, point.y, impact, material);
         if (impact > 440) this.renderer.addShake(Math.min(6, impact / 160));
       };
       this.paused = false; this.won = false; this.winAge = 0; this.goalProgress = 0;
@@ -124,9 +124,8 @@
         const impulse = { x: normal.x * strength * body.mass, y: (normal.y - 0.3) * strength * body.mass };
         body.applyImpulse(impulse, { x: body.position.x + 12, y: body.position.y - 8 });
       }
-      this.renderer.particles.emit(point.x, point.y, 65, { speed: 520, size: 9, life: 0.9,
-        colors: ['#efaf43', '#efe5bb', '#d87541', '#9f9e7f'], lift: 70 });
-      this.renderer.addShake(18);
+      this.renderer.particles.blast(point.x, point.y);
+      this.renderer.addShake(20);
       this.sound.blast();
     }
 

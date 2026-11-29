@@ -1,5 +1,33 @@
 # CRATEWORKS YARD
 
+## v2 — color, impact, and a busier yard
+
+- Replaced the pale wash with an azure-to-cyan sky, warm sun and glow, three
+  clouds, and three contrasting factory skyline layers with parallax.
+- Added dark slate ground, bright hazard stripes, contact shadows, saturated
+  outlined materials, varied orange wood, cyan glass, red rubber, steel shine,
+  and a pulsing, sparkling gold objective. Captions use compact dark plates;
+  the smaller translucent gold win banner sits in the upper third.
+- Impacts now throw large soft dust puffs, wooden chips and spark bursts.
+  Fast parts show stronger ghosts and streaks; blasts have a flash disc,
+  expanding ring, debris and shake. Celebration confetti is larger and brighter.
+- Restaged the cover as a broad six-row castle with two towers, two bridge
+  levels, a central pyramid, a ball rack and a 0.68-second wrecking-ball strike
+  plus three dropped balls. Flight has a taller ramp, level launch lip, second
+  loaded rover and a pyramid beside the finish flag. Goal starts with a wide
+  rubble field and a bouncing gold crate. Build has an unfinished bridge,
+  suspended crane load, loaded vehicle, every part type and a placement ghost.
+- Assembled scenes begin in the existing solver's sleeping state, then wake
+  through their event, contact, dragging, blast or motor input. Physics and
+  controls are unchanged. Goal detection still uses real ground/flag checks.
+- Validation: `node --check` passes for render.js, levels.js and main.js.
+  Six scene/challenge variants were simulated for ten seconds with finite
+  body states and renderer/effect smoke checks. Pre-event structures stayed
+  still; the build tableau stayed at rest for ten seconds; both objectives
+  triggered. A 1.6-second offline canvas geometry proof was inspected and the
+  dust softened in a further visual pass. Browser screenshot capture was
+  blocked by the host sandbox; no files under screenshots/ were changed.
+
 An original, offline 2D physics playground in an industrial garden of spare parts.
 Build wooden towers, pin rubber wheels to a chassis, swing a wrecking ball,
 and let gravity offer its opinion. Everything visible is drawn or synthesized
