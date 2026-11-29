@@ -57,6 +57,8 @@
         .shelf-note{font:9px/1.6 monospace;color:#839078;text-align:center;margin:13px 0 0}.footer{position:absolute;bottom:0;left:0;right:0;height:42px;background:#f4f1e6;border-top:1px solid #b0bea8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;font:10px monospace;color:#6e8069;z-index:3}.footer strong{color:#3c5949;font-weight:normal}.footer kbd{font:9px monospace;background:#e5e8d9;border:1px solid #c5ceb9;border-radius:3px;padding:2px 4px;color:#5a7057}.footer-controls{display:flex;gap:17px}.footer-tag{letter-spacing:1px;font-size:9px}
         .yard-status{position:absolute;right:23px;top:101px;display:flex;gap:12px;align-items:center;font:10px monospace;color:#5d795f}.part-count{border:1px solid #aebfa4;border-radius:20px;padding:7px 12px;background:#f3f3e2b3;letter-spacing:1px}.part-count b{color:#2c5749}.mode-label{letter-spacing:1.6px}
         .goal-card{position:absolute;right:23px;bottom:65px;width:274px;background:#f5f1e5ed;border:1.5px solid #8ba17f;border-radius:8px;padding:15px 16px;box-shadow:3px 3px 0 #5a745321}.goal-eyebrow{font:bold 9px monospace;letter-spacing:1.5px;color:#718161;display:flex;justify-content:space-between;align-items:center}.goal-title{font-size:16px;letter-spacing:-.3px;font-weight:800;margin:8px 0 6px}.goal-description{font:11px/1.5 Arial;color:#748068}.goal-progress{height:4px;background:#dce3cc;margin-top:11px;border-radius:5px;overflow:hidden}.goal-progress span{height:100%;width:15%;display:block;background:#eab349;transition:width .3s}.goal-next{display:none;border:0;padding:7px 0 0;background:transparent;font:bold 10px monospace;color:#497158;cursor:pointer}.goal-next.visible{display:block}
+        .goal-strip{display:flex;gap:4px;margin-top:10px}.goal-strip span{flex:1;height:5px;border-radius:3px;background:#dce3cc}.goal-strip span.on{background:#eab349}
+        .goal-meta{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font:bold 10px monospace;color:#718161}.goal-meta .goal-score b{color:#2c5749;font-size:13px}.goal-combo{color:#b76c35}.goal-stars{color:#eab349;font-size:15px;letter-spacing:2px}
         .toast{position:absolute;left:calc(50% + 90px);bottom:72px;transform:translateX(-50%);background:#2d4842;color:#fff0c8;border:1px solid #a5b38b;border-radius:6px;padding:11px 18px;font:11px monospace;opacity:0;transition:opacity .18s;pointer-events:none!important;max-width:400px;text-align:center}.toast.visible{opacity:1}
         @media(max-height:790px){.tool-shelf{top:92px;padding-top:12px}.tool-button{height:33px;margin-bottom:4px}.shelf-heading{margin-bottom:8px}.tool-divider{margin:9px 0}.material-label{margin-top:10px}.shelf-actions{margin-top:10px}.shelf-note{margin-top:9px}.action-button{height:32px}}
         @media(max-width:1000px){.brand-title{font-size:21px}.top-right{gap:12px}.live-label{display:none}.footer-controls{gap:10px}.footer-tag{display:none}.goal-card{width:230px}.yard-status{right:17px}}
@@ -103,6 +105,8 @@
           <div class="goal-title" id="goal-title">Topple the Gold</div>
           <div class="goal-description" id="goal-description">Get the golden crate to the ground.<br>Gravity is on your side.</div>
           <div class="goal-progress"><span id="goal-progress"></span></div>
+          <div class="goal-strip" id="goal-strip"></div>
+          <div class="goal-meta"><span class="goal-score">SCORE <b id="goal-score">000000</b></span><span class="goal-combo" id="goal-combo"></span><span class="goal-stars" id="goal-stars">☆☆☆</span></div>
           <button id="goal-next" class="goal-next">NEXT CHALLENGE →</button>
         </section>
         <div class="toast" id="toast" role="status"></div>
@@ -162,10 +166,23 @@
       this.root.querySelector('#goal-title').textContent = flagGoal ? 'Reach the Flag' : 'Topple the Gold';
       this.root.querySelector('#goal-description').textContent = flagGoal ? 'Drive the rover over the ramp to the flag. Hold A / D or the arrow keys.' : 'Get the golden crate to the ground. Gravity is on your side.';
       this.root.querySelector('#goal-eyebrow').textContent = flagGoal ? 'YARD CHALLENGE / 02' : 'YARD CHALLENGE / 01';
+      const ch = game.scene.challenge;
+      if (ch) {
+        this.root.querySelector('#goal-eyebrow').textContent = 'YARD CHALLENGE / ' + String(ch.index).padStart(2, '0') + ' OF ' + ch.total;
+        this.root.querySelector('#goal-title').textContent = ch.title;
+        this.root.querySelector('#goal-description').textContent = ch.desc;
+        this.root.querySelector('#mode-label').textContent = (game.goalMode ? 'GOAL MODE / ' : 'SHOWCASE / ') + ch.name;
+      }
+      this.root.querySelector('#goal-strip').innerHTML = Array.from({ length: 6 }, (_, i) =>
+        '<span' + (ch && i < ch.index ? ' class="on"' : '') + '></span>').join('');
     }
 
     update() {
       const game = this.game;
+      this.root.querySelector('#goal-score').textContent = String(game.score || 0).padStart(6, '0');
+      this.root.querySelector('#goal-combo').textContent = game.combo >= 2 ? 'COMBO ×' + game.combo : '';
+      const filled = Math.max(0, Math.min(3, game.won ? game.starsEarned : Math.floor((game.goalProgress || 0) * 3.999)));
+      this.root.querySelector('#goal-stars').textContent = '★'.repeat(filled) + '☆'.repeat(3 - filled);
       this.root.querySelector('#part-count').textContent = String(game.world.bodies.filter(body => !body.isStatic).length).padStart(2, '0');
       this.root.querySelector('#live-text').textContent = game.paused ? 'PHYSICS PAUSED' : 'PHYSICS ONLINE';
       this.root.querySelector('#pause-button').innerHTML = icon(game.paused ? 'play' : 'pause') + '<span>' + (game.paused ? 'Play' : 'Pause') + '</span>';

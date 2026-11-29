@@ -29,7 +29,7 @@
       this.rebuildPlacementPreview();
       this.installInputHandlers();
       const requested = new URLSearchParams(window.location.search).get('scene');
-      const validScenes = ['tower', 'flight', 'goal', 'build'];
+      const validScenes = ['tower', 'flight', 'goal', 'build', 'pancake', 'convoy', 'domino', 'siege'];
       this.loadScene(validScenes.includes(requested) ? requested : 'build');
       this.lastTime = performance.now();
       this.hudTimer = 0;
@@ -43,14 +43,24 @@
       this.vehicle = new CW.VehicleController(this);
       this.world.onImpact = (point, impact, material) => {
         this.sound.thud(impact, material);
-        if (impact > 170) this.renderer.particles.impact(point.x, point.y, impact, material);
+        if (impact > 170) {
+          this.renderer.particles.impact(point.x, point.y, impact, material);
+          const now = this.world.time;
+          this.combo = now - this.lastImpactAt < 1.1 ? Math.min(this.combo + 1, 12) : 1;
+          this.lastImpactAt = now; this.comboTimer = 1.1;
+          this.score += Math.round(impact / 6) * this.combo;
+          if (this.combo >= 5 && impact > 300) this.renderer.addComboPopup(point.x, point.y - 30, this.combo);
+        }
         if (impact > 440) this.renderer.addShake(Math.min(6, impact / 160));
       };
       this.paused = false; this.won = false; this.winAge = 0; this.goalProgress = 0;
+      this.score = 0; this.combo = 0; this.comboTimer = 0;
+      this.lastImpactAt = -10; this.starsEarned = 0;
       this.hovered = null; this.pointerDown = null;
       this.renderer.particles.particles.length = 0;
       this.renderer.pan.x = this.renderer.pan.y = 0;
       this.renderer.shake = 0;
+      this.renderer.comboPopups.length = 0;
       CW.Levels.build(this, name);
       this.toolbar.updateScene();
       this.toolbar.update();
@@ -131,6 +141,7 @@
 
     celebrateWin(point) {
       if (this.won) return;
+      this.starsEarned = this.world.time < 7 ? 3 : this.world.time < 14 ? 2 : 1;
       this.won = true; this.winAge = 0;
       this.renderer.particles.confetti(point.x, Math.min(450, point.y - 150));
       this.renderer.particles.confetti(750, 150);
@@ -269,6 +280,10 @@
           CW.Levels.update(this);
           this.world.accumulator -= this.world.fixedDt;
         }
+      }
+      if (this.comboTimer > 0) {
+        this.comboTimer -= elapsed;
+        if (this.comboTimer <= 0) this.combo = 0;
       }
       if (this.won) this.winAge += elapsed;
       if (this.pointer.inside && !this.world.drag) this.hovered = this.world.findBodyAt(this.pointer.world);

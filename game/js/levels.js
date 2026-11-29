@@ -1,4 +1,4 @@
-/* Four live industrial postcards, assembled entirely from editable physics parts. */
+/* Live industrial postcards, assembled entirely from editable physics parts. */
 (function () {
   'use strict';
   const CW = window.CW;
@@ -12,6 +12,13 @@
     game.world.addBody(CW.makeBox(640, 760, 6000, 140, { isStatic: true, isGround: true, quiet: true }));
     game.world.addBody(CW.makeBox(-650, 300, 60, 1800, { isStatic: true, isGround: true, quiet: true }));
     game.world.addBody(CW.makeBox(2200, 300, 60, 1800, { isStatic: true, isGround: true, quiet: true }));
+  }
+
+  function buildConvoyGround(game) {
+    for (const [x, y, width, height] of [[-85, 760, 1230, 140], [1615, 760, 1370, 140],
+      [730, 860, 460, 140], [-650, 300, 60, 1800], [2200, 300, 60, 1800]]) {
+      game.world.addBody(CW.makeBox(x, y, width, height, { isStatic: true, isGround: true, quiet: true }));
+    }
   }
 
   function plank(game, x, y, width, options) {
@@ -182,6 +189,142 @@
     } });
   }
 
+  function buildPancakeScene(game) {
+    const scene = game.scene;
+    scene.headline = ['DEMOLITION', 'DAY.'];
+    scene.subtitle = 'Four storeys. One wrecking ball. Zero permits.';
+    scene.annotation = { x: 770, y: 205, text: 'FLOOR 3 GOES FIRST ↓' };
+    scene.challenge = { index: 6, total: 6, name: 'DEMOLITION DAY', title: 'Pancake the Tower Block',
+      desc: 'Four storeys, one wrecking ball. Bring the whole block down.' };
+    scene.crane = { x: 300, y: 150, end: 500 };
+    let roof; const slabs = [];
+    for (let floor = 0; floor < 4; floor++) {
+      for (let column = 0; column < 2; column++) {
+        const material = floor === 2 ? 'ice' : (floor + column) % 4 === 0 ? 'metal' : 'wood';
+        spawnWoodenCrate(game, 770 + (column ? 136 : -136), 656 - floor * 88, 68, { material });
+      }
+      roof = plank(game, 770, 612 - floor * 88, 360, { material: floor === 1 ? 'metal' : 'wood' });
+      slabs.push(roof);
+    }
+    const gold = spawnWoodenCrate(game, 770, 304, 68, { material: 'gold', isGold: true });
+    game.goldenCrate = gold; game.goldStartY = gold.position.y;
+    const ball = hangWreckingBall(game, { x: 500, y: 150 }, { x: 500, y: 430 });
+    game.vehicle.buildVehicle(180, 633, { cargo: true });
+    pyramid(game, 1180, 3, 64);
+    spawnWoodenCrate(game, 1050, 656, 68);
+    spawnWoodenCrate(game, 1300, 656, 52, { material: 'ice' });
+    game.buildGrid = false;
+    scene.events.push({ at: 0.55, action() {
+      for (const body of game.world.bodies) if (!body.isStatic) body.wake();
+      ball.applyImpulse({ x: ball.mass * 900, y: ball.mass * 40 });
+      roof.applyImpulse({ x: 0, y: roof.mass * 160 });
+      game.renderer.particles.impact(610, 430, 700, 'wood');
+      game.renderer.particles.dust(770, 440, 580);
+      game.renderer.addShake(12);
+    } });
+    scene.events.push({ at: 1.15, action() {
+      slabs[1].applyImpulse({ x: 0, y: slabs[1].mass * 240 });
+      game.renderer.particles.dust(770, 520, 520);
+    } });
+  }
+
+  function buildConvoyScene(game) {
+    const scene = game.scene, farPier = [];
+    scene.headline = ['BRIDGE RUN.', 'MOSTLY.'];
+    scene.subtitle = 'Three trucks. One bridge. Optimism included.';
+    scene.annotation = { x: 745, y: 470, text: 'PIER 2 / NOT LOAD-BEARING' };
+    scene.challenge = { index: 3, total: 6, name: 'BRIDGE RUN', title: 'Cross the Bridge',
+      desc: 'Drive the convoy over the pit bridge to the far side.' };
+    scene.flag = { x: 1210, y: 690 }; game.goalType = 'flag'; game.buildGrid = false;
+    for (const x of [640, 850]) {
+      for (let row = 0; row < 2; row++) {
+        const crate = spawnWoodenCrate(game, x, 756 - row * 68, 68, { material: row ? 'wood' : 'metal' });
+        if (x === 850) farPier.push(crate);
+      }
+    }
+    plank(game, 590, 644, 180, { material: 'wood' });
+    plank(game, 755, 644, 180, { material: 'metal' });
+    plank(game, 920, 644, 180, { material: 'wood' });
+    const convoy = [60, 225, 390].map((x, i) => game.vehicle.buildVehicle(x, 633, { cargo: i < 2 }));
+    scene.events.push({ at: 0.45, action() {
+      for (const body of game.world.bodies) if (!body.isStatic) body.wake();
+      for (const truck of convoy) {
+        for (const body of [truck.chassis, ...truck.wheels]) body.velocity.x = 320;
+        for (const wheel of truck.wheels) wheel.angularVelocity = 9;
+        game.renderer.particles.dust(truck.wheels[0].position.x, 680, 380);
+      }
+    } });
+    scene.events.push({ at: 1.55, action() {
+      for (let i = 0; i < farPier.length; i++) {
+        const crate = farPier[i];
+        crate.applyImpulse({ x: crate.mass * (i ? 500 : 380), y: i ? -crate.mass * 150 : 0 });
+      }
+      game.renderer.particles.blast(850, 690);
+      game.renderer.addShake(14);
+      game.sound.blast();
+    } });
+  }
+
+  function buildDominoScene(game) {
+    const scene = game.scene, dominoes = [];
+    scene.headline = ['DOMINO', 'DAY.'];
+    scene.subtitle = 'Thirteen planks. One plan. No refunds.';
+    scene.annotation = { x: 660, y: 300, text: 'CHAIN REACTION →' };
+    scene.challenge = { index: 4, total: 6, name: 'DOMINO DAY', title: 'Topple the Chain',
+      desc: 'One push, thirteen dominoes. Drop the gold at the end of the line.' };
+    for (let i = 0; i < 13; i++) {
+      const height = 130 + i % 3 * 16, material = i % 4 === 3 ? 'metal' : ['wood', 'metal', 'ice'][i % 3];
+      dominoes.push(game.world.addBody(CW.makeBox(210 + i * 74, 690 - height / 2, 26, height,
+        { material, quiet: true })));
+    }
+    for (let row = 0; row < 2; row++) spawnWoodenCrate(game, 1180, 656 - row * 68, 68);
+    const gold = spawnWoodenCrate(game, 1180, 520, 68, { material: 'gold', isGold: true });
+    game.goldenCrate = gold; game.goldStartY = gold.position.y;
+    const ball = game.world.addBody(CW.makeBall(120, 640, 46, { material: 'rubber', quiet: true }));
+    spawnWoodenCrate(game, 20, 656, 52);
+    spawnWoodenCrate(game, 20, 604, 52, { material: 'ice' });
+    game.buildGrid = false;
+    scene.events.push({ at: 0.5, action() {
+      for (const body of game.world.bodies) if (!body.isStatic) body.wake();
+      ball.velocity.x = 420;
+      const first = dominoes[0];
+      first.applyImpulse({ x: first.mass * 330, y: 0 }, { x: first.position.x, y: first.position.y - 48 });
+      game.renderer.particles.dust(first.position.x, 680, 380);
+    } });
+    return dominoes;
+  }
+
+  function buildSiegeScene(game) {
+    const scene = game.scene;
+    scene.headline = ['SIEGE', 'ENGINE.'];
+    scene.subtitle = 'Castle-defence rating: pending.';
+    scene.annotation = { x: 700, y: 170, text: 'INCOMING ↓' };
+    scene.challenge = { index: 5, total: 6, name: 'SIEGE ENGINE', title: 'Storm the Castle',
+      desc: 'One boulder, one catapult. Knock the gold off the castle.' };
+    spawnWoodenCrate(game, 300, 656, 68);
+    spawnWoodenCrate(game, 300, 588, 68);
+    game.world.addBody(CW.makeTriangle(345, 640, 130, 100, { isStatic: true, material: 'metal', quiet: true }));
+    const arm = plank(game, 360, 585, 330, { material: 'wood', angle: 0.42 });
+    const anchor = { x: 345, y: 585 };
+    game.world.addJoint(null, arm, { type: 'pin', anchor, localB: arm.toLocal(anchor) });
+    const weight = spawnWoodenCrate(game, 215, 550, 46, { material: 'metal' });
+    game.world.addJoint(arm, weight, { type: 'distance', localA: { x: -150, y: 0 }, localB: { x: 0, y: 0 }, length: 26 });
+    buildCrateTower(game, 1035, 5, { metalFeet: true });
+    pyramid(game, 830, 2, 60);
+    game.buildGrid = false;
+    scene.events.push({ at: 0.5, action() {
+      for (const body of game.world.bodies) if (!body.isStatic) body.wake();
+      arm.applyImpulse({ x: -arm.mass * 160, y: -arm.mass * 980 },
+        { x: arm.position.x + 150, y: arm.position.y });
+      game.renderer.particles.dust(300, 680, 460);
+      game.renderer.addShake(5);
+    } });
+    scene.events.push({ at: 0.62, action() {
+      game.world.addBody(CW.makeBall(492, 540, 36,
+        { material: 'metal', vx: 520, vy: -560, angularVelocity: 6, quiet: true }));
+    } });
+  }
+
   function checkGoldenCrateGoal(game) {
     const crate = game.goldenCrate;
     if (!crate || game.won) return;
@@ -205,11 +348,16 @@
     build(game, name) {
       game.scene = { events: [], flag: null, crane: null };
       game.goalType = 'gold'; game.goldenCrate = null; game.courseVehicle = null; game.stagedPreview = null;
-      buildGround(game);
+      if (name === 'convoy') buildConvoyGround(game);
+      else buildGround(game);
       switch (name) {
         case 'tower': buildTowerScene(game, false); break;
         case 'flight': buildVehicleCourse(game, true); break;
         case 'goal': buildGoalCelebration(game); break;
+        case 'pancake': buildPancakeScene(game); break;
+        case 'convoy': buildConvoyScene(game); break;
+        case 'domino': buildDominoScene(game); break;
+        case 'siege': buildSiegeScene(game); break;
         case 'challenge':
           if (game.challengeIndex === 1) buildVehicleCourse(game, false);
           else buildTowerScene(game, true);

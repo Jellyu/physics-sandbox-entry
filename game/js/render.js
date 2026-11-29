@@ -142,6 +142,7 @@
       this.context = canvas.getContext('2d');
       this.game = game;
       this.particles = new ParticleSystem();
+      this.comboPopups = [];
       this.camera = { x: 640, y: 390 };
       this.pan = { x: 0, y: 0 };
       this.shake = 0;
@@ -149,6 +150,12 @@
       this.width = this.height = 0;
       this.zoom = 1;
       this.resize();
+    }
+
+    addComboPopup(x, y, combo) {
+      if (this.comboPopups.some(popup => popup.age < 0.38)) return;
+      this.comboPopups.push({ x, y, combo, age: 0 });
+      if (this.comboPopups.length > 3) this.comboPopups.shift();
     }
 
     resize() {
@@ -265,6 +272,13 @@
 
     drawGround() {
       const context = this.context;
+      if (this.game.sceneName === 'convoy') {
+        context.save(); context.beginPath();
+        context.rect(-2000, 690, 2530, 2500);
+        context.rect(930, 690, 3070, 2500);
+        context.rect(530, 790, 400, 2400);
+        context.clip();
+      }
       context.fillStyle = '#263e55';
       context.fillRect(-2000, 690, 6000, 2500);
       context.fillStyle = '#182b3b';
@@ -291,6 +305,11 @@
       context.font = 'bold 11px monospace'; context.fillStyle = '#90afc5';
       context.fillText('LOAD ZONE  //  KEEP CREATING', 30, 754);
       context.fillText('CW—08    /    EST. 2026', 1010, 754);
+      if (this.game.sceneName === 'convoy') {
+        context.restore();
+        context.fillStyle = '#182b3b'; context.fillRect(530, 790, 400, 10);
+        context.fillStyle = '#ffcc26'; context.fillRect(530, 800, 400, 8);
+      }
     }
 
     drawCrane() {
@@ -589,7 +608,7 @@
       const context = this.context;
       const middleX = this.sidebar + this.stageWidth / 2;
       const middleY = this.top + this.stageHeight * 0.25;
-      const width = Math.min(this.stageWidth - 35, 520), height = 94;
+      const width = Math.min(this.stageWidth - 35, 520), height = 118;
       context.save();
       context.translate(middleX, middleY);
       const bounce = Math.min(1, game.winAge * 4);
@@ -598,10 +617,16 @@
       context.fillStyle = '#ffca35de'; roundedRect(context, -width / 2, -height / 2, width, height, 8); context.fill();
       context.strokeStyle = '#263e41'; context.lineWidth = 2; context.stroke();
       context.fillStyle = '#172c3f'; context.textAlign = 'center'; context.font = '900 33px Arial';
-      context.fillText(game.goalType === 'flag' ? 'FLAG REACHED!' : 'GOAL!', 0, -5);
+      context.fillText(game.goalType === 'flag' ? 'FLAG REACHED!' : 'GOAL!', 0, -16);
       context.font = 'bold 13px Arial';
-      context.fillText(game.goalType === 'flag' ? 'That’s how we roll. Keep experimenting!' : 'Golden crate down! Beautiful destruction.', 0, 19, width - 24);
-      context.font = '9px monospace'; context.fillText('CHALLENGE COMPLETE  /  THE YARD IS STILL YOURS', 0, 35, width - 24);
+      context.fillText(game.goalType === 'flag' ? 'That’s how we roll. Keep experimenting!' : 'Golden crate down! Beautiful destruction.', 0, 8, width - 24);
+      context.font = '900 26px Arial';
+      for (let i = 0; i < 3; i++) {
+        context.fillStyle = i < game.starsEarned ? '#172c3f' : '#172c3f55';
+        context.fillText('★', (i - 1) * 34, 40);
+      }
+      context.fillStyle = '#172c3f';
+      context.font = '9px monospace'; context.fillText('CHALLENGE COMPLETE  /  THE YARD IS STILL YOURS', 0, 58, width - 24);
       context.restore();
     }
 
@@ -614,6 +639,8 @@
           { type: 'sparkle', speed: 28, size: 10, life: 0.7, gravity: -35, color: '#fff4ac' });
       }
       this.particles.update(dt);
+      for (const popup of this.comboPopups) popup.age += dt;
+      this.comboPopups = this.comboPopups.filter(popup => popup.age <= 0.9);
       context.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       context.clearRect(0, 0, this.width, this.height);
       context.fillStyle = '#225d92'; context.fillRect(0, 0, this.width, this.height);
@@ -631,6 +658,14 @@
       this.drawJoints();
       for (const body of this.game.world.bodies) this.drawBody(body, false);
       this.particles.draw(context);
+      context.save(); context.font = '900 34px Arial'; context.textAlign = 'center';
+      context.lineWidth = 7; context.strokeStyle = '#102b45'; context.fillStyle = '#ffc21f';
+      for (const popup of this.comboPopups) {
+        context.globalAlpha = 1 - popup.age / 0.9;
+        const text = 'COMBO ×' + popup.combo, y = popup.y - popup.age * 46;
+        context.strokeText(text, popup.x, y); context.fillText(text, popup.x, y);
+      }
+      context.restore();
       this.drawPlacementGhost();
       this.drawDragSpring();
       context.restore();

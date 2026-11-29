@@ -83,3 +83,53 @@ All JavaScript files are checked with `node --check`. Script references are
 verified against the exact nine authored files, in the requested classic-script
 order. Additional headless checks exercise collision geometry, stable stacks,
 joint attachment and both objectives. See the final build report for results.
+
+## v3 — four scene fantasies and visible challenge depth
+
+- Added `?scene=pancake`, `convoy`, `domino` and `siege`, using the existing
+  editable parts, native sleeping state and world-time events. Each includes
+  its own headline, annotation and six-challenge metadata. Legacy scene
+  builders and both existing Goal Mode challenges retain their staging.
+- Demolition Day uses four 88px storeys with 360px slabs, a suspended 58px
+  wrecking ball, a loaded truck and spare crates. The 0.55s strike uses the
+  requested 1250/-60 ball impulse and a modest 160px/s downward roof impulse.
+- Bridge Run uses separate 690px plateaus, a 790px pit floor, two two-crate
+  piers, three 170px deck planks at y=644, and trucks at x=40/200/360. The
+  renderer exposes the real pit instead of painting uninterrupted ground.
+  Trucks launch at 0.45s; the far-pier blast fires at 1.5s. Its flag uses the
+  existing chassis-based goal detection.
+- Domino Day uses thirteen 26px-wide dominoes spaced 74px apart, heights
+  110/124/138, and a three-crate stack including the gold. The rubber ball
+  and first domino start the physical chain at 0.5s.
+- Siege Engine pins its 0.42-radian arm using `arm.toLocal(anchor)` so the
+  rotated local point exactly meets the world anchor. The 46px counterweight
+  starts at (215,550), 26px from the short arm end. A metal boulder spawns at
+  (492,540) at 0.62s with velocity (520,-560) and spin 6, avoiding a precarious
+  pre-launch rest. No physics, vehicle, sound or input APIs were changed.
+- Added impact scores, 1.1-second combos capped at 12, up to six rising
+  world-space combo popups, time-earned win stars and an expanded win banner.
+  The goal card now shows the score, combo, progress stars and six-segment
+  challenge strip. Scene loads reset scoring and clear old combo popups.
+- Validation: `node --check` passes for levels.js, main.js, render.js and
+  toolbar.js; `git diff --check` passes. The actual physics scripts ran for
+  1,200 fixed ticks (10 seconds) per scene with finite positions, velocities
+  and angles. New scene dynamic body counts peak at 26/18/19/20 respectively.
+  Pancake's building top moves from y=270 to y=454.14: its height above ground
+  drops from 420px to 235.86px (43.8%). Convoy's middle deck rotates 0.375rad
+  by 4s. Domino topples 12/13 pieces past 0.5rad by 5s. Siege's boulder reaches
+  x=933.99, and castle gold moves 361.39px by 6s. All staged events fire.
+  Tower, flight, goal, build and both legacy challenge variants also complete
+  10 seconds with finite body states.
+- A separate Node VM smoke check loads all nine actual classic scripts with
+  DOM/canvas stubs and runs the main animation, renderer and HUD for 10 seconds
+  on each public scene without exceptions or unbalanced/nonfinite drawing
+  calls. It also asserts scoring, combo cap/expiry, popup cap/expiry, star
+  boundaries at 7s/14s, challenge labels/segments/modes, progress stars and
+  scene resets. These stubs do not establish browser rendering correctness.
+- Browser verification limitation: attempted headless Chromium against a
+  localhost HTTP server, but the host aborts Chromium before page load with
+  `setsockopt: Operation not permitted` / `sandbox_host_linux.cc: shutdown:
+  Operation not permitted`, including its headless-shell binary. Browser
+  page-error assertions and screenshots therefore remain unverified; the
+  numerical scene results above come from the actual solver in Node, not a
+  successful Chromium run. No screenshots or protected files were changed.
